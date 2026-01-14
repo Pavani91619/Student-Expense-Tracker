@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Expense Tracker - Auth</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    margin: 0;
+    height: 100vh;
+    background: linear-gradient(180deg, #3a1c71, #d76d77, #ffaf7b);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* MAIN CARD */
+.card {
+    width: 360px;
+    background: white;
+    border-radius: 14px;
+    padding: 25px;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.35);
+    text-align: center;
+}
+
+h2 {
+    margin-bottom: 20px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 25px;
+    border: none;
+    background: #f2f2f2;
+    outline: none;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    border-radius: 25px;
+    border: none;
+    background: #5a2a82;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.link {
+    margin-top: 12px;
+    color: #5a2a82;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+/* POPUP */
+.popup {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+
+.popup-box {
+    background: white;
+    padding: 25px;
+    width: 320px;
+    border-radius: 15px;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="card" id="loginBox">
+    <h2 style="color:#b40bb9;">Student Expense Tracker</h2>
+    <h2 style="color:#bb0db8">Login</h2>
+
+    <input type="email" id="loginEmail" placeholder="Username">
+    <input type="password" id="loginPassword" placeholder="Password">
+
+    <button onclick="login()">Login</button>
+
+    <div class="link" onclick="showSignup()">New user? Sign Up</div>
+</div>
+
+<!-- SIGNUP STEP 1 -->
+<div class="card" id="signupBox" style="display:none">
+    <h2 style="color: #bb0db8;">Create Account</h2>
+
+    <input type="email" id="signupEmail" placeholder="Username">
+    <input type="password" id="signupPassword" placeholder="Password">
+
+    <button onclick="openPopup()">Continue</button>
+
+    <div class="link" onclick="showLogin()">Already have an account? Login</div>
+</div>
+
+<!-- SIGNUP STEP 2 POPUP -->
+<div class="popup" id="popup">
+    <div class="popup-box">
+        <h3>Personal Details</h3>
+
+        <input type="text" id="name" placeholder="Full Name">
+
+        <!-- DATE OF BIRTH WITH CALENDAR -->
+        <input type="date" id="dob">
+
+        <button onclick="completeSignup()">Create Account</button>
+
+
+    </div>
+</div>
+
+<script>
+
+ let name = document.getElementById("name");
+let dob = document.getElementById("dob");
+
+function showSignup() {
+    loginBox.style.display = "none";
+    signupBox.style.display = "block";
+}
+
+function showLogin() {
+    signupBox.style.display = "none";
+    loginBox.style.display = "block";
+}
+
+function openPopup() {
+    if (!signupEmail.value || !signupPassword.value) {
+        alert("Enter email & password");
+        return;
+    }
+    popup.style.display = "flex";
+}
+function completeSignup() {
+
+    let name = document.getElementById("name");
+    let dob = document.getElementById("dob");
+
+    if (!name.value || !dob.value) {
+        alert("Enter name & date of birth");
+        return;
+    }
+
+    let user = {
+        email: signupEmail.value,
+        password: signupPassword.value,
+        name: name.value,
+        dob: dob.value
+    };
+
+    let users = JSON.parse(localStorage.getItem("users")) || {};
+    users[user.email] = user;
+    localStorage.setItem("users", JSON.stringify(users));
+
+    localStorage.setItem("loggedInUser", user.email);
+
+    window.location.href = "dashboard.html";
+}
+
+
+
+
+function login() {
+    let users = JSON.parse(localStorage.getItem("users")) || {};
+    let stored = users[loginEmail.value];
+
+    if (!stored) {
+        alert("No account found");
+        return;
+    }
+
+    if (
+        loginEmail.value === stored.email &&
+        loginPassword.value === stored.password
+    ) {
+        localStorage.setItem("loggedInUser", stored.email); // ⭐ ADD THIS
+        window.location.href = "dashboard.html";
+    } else {
+        alert("Invalid credentials");
+    }
+}
+
+</script>
+
+</body>
+</html>

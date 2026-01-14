@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Add Category</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Segoe UI,sans-serif;
+    background:#f4f6fb;
+}
+
+.card{
+    width:320px;
+    margin:100px auto;
+    background:white;
+    padding:25px;
+    border-radius:16px;
+    box-shadow:0 6px 15px rgba(0,0,0,0.1);
+    text-align:center;
+}
+
+h2{
+    color:#6c63ff;
+}
+
+input{
+    width:100%;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    margin-top:15px;
+    margin-left: -10px;
+}
+
+button{
+    margin-top:20px;
+    padding:10px;
+    width:100%;
+    border:none;
+    border-radius:12px;
+    background:#6c63ff;
+    color:white;
+    font-size:15px;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+    <h2>Add Category</h2>
+    <input id="catName" placeholder="Enter category name">
+    <button onclick="saveCategory()">Save</button>
+</div>
+
+<script>
+let currentUser = localStorage.getItem("loggedInUser");
+
+function saveCategory(){
+    let input = document.getElementById("catName"); // ✅ FIX
+    let name = input.value.trim();
+
+    if(!name){
+        alert("Enter category name");
+        return;
+    }
+
+    let newCat = name.toLowerCase();
+
+    let defaultCategories = ["food","clothing","stationery","entertainment"];
+
+    let extras = JSON.parse(
+        localStorage.getItem(`extraCategories_${currentUser}`)
+    ) || [];
+
+    let normalizedExtras = extras.map(c => c.toLowerCase());
+
+    if(
+        defaultCategories.includes(newCat) ||
+        normalizedExtras.includes(newCat)
+    ){
+        alert("Category already added");
+        return;
+    }
+
+    extras.push(name);
+
+    localStorage.setItem(
+        `extraCategories_${currentUser}`,
+        JSON.stringify(extras)
+    );
+    window.location.replace("set-budget.html");
+}
+document.getElementById("catName").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){
+        saveCategory();
+    }
+});
+
+</script>
+
+</body>
+</html>
+

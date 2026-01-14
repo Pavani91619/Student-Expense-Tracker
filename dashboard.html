@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Expense Tracker Dashboard</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body{
+    margin:0;
+    background:#f4f6fb;
+    color:#333;
+}
+
+/* HEADER */
+.header{
+    padding:20px;
+    text-align:center;
+    font-size:22px;
+    font-weight:bold;
+}
+
+/* CARD CONTAINER */
+.container{
+    padding:15px;
+}
+
+/* COMMON CARD */
+.card{
+    background:white;
+    border-radius:18px;
+    padding:38px;
+    margin-bottom:15px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.15);
+}
+
+/* GRADIENT CARDS */
+.budget{
+    background: #9bcafe;
+    color: #1a3c6e;
+
+}
+
+.add{
+    background: #d7abfa;
+    color: #4b1b6d;
+
+}
+
+.analysis{
+    background: #b4fdb0;
+color: #1f5e2b;
+
+}
+
+.history{
+
+background: #fd9696;
+color: #7a1f1f;
+
+}
+
+/* TEXT */
+.small{
+    font-size:14px;
+    opacity:0.8;
+}
+
+.big{
+    font-size:22px;
+    font-weight:bold;
+    margin-top:5px;
+}
+
+/* BUTTON */
+.btn{
+    margin-top:12px;
+    padding:10px;
+    background:white;
+    border:none;
+    border-radius:12px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+/* BOTTOM NAV */
+.nav{
+    position:fixed;
+    bottom:0;
+    width:100%;
+    background:white;
+    display:flex;
+    justify-content:space-around;
+    padding:10px 0;
+    box-shadow:0 -5px 20px rgba(0,0,0,0.2);
+}
+
+.nav div{
+    text-align:center;
+    font-size:14px;
+    color:#555;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    Student Expense Tracker
+</div>
+
+<div class="container">
+
+    <!-- SET BUDGET -->
+    <div class="card budget" onclick="window.location.href='set-budget.html'">
+    <div class="small">Plan your monthly spending</div>
+    <div class="big">Set Budget</div>
+</div>
+
+    <!-- ADD EXPENSE -->
+    <div class="card add" onclick="window.location.href='add-expense.html'">
+    <div class="small">Track where money goes</div>
+    <div class="big">Add Expenses</div>
+    <a href="add-expense.html"></a>
+
+    </div>
+
+    <!-- ANALYSIS -->
+        <div class="card analysis" onclick="window.location.href='analysis.html'">
+        <div class="small">Understand your spending</div>
+        <div class="big">Analysis</div>
+        <a href="analysis.html"></a>
+
+        
+    </div>
+
+    <!-- HISTORY -->
+        <div class="card history" onclick="window.location.href='history.html'">
+        <div class="small">All previous records</div>
+        <div class="big">History</div>
+       
+    </div>
+
+</div>
+<script>
+/* 🔐 Login check */
+if (!localStorage.getItem("loggedInUser")) {
+    window.location.href = "auth.html";
+}
+</script>
+
+</body>
+</html>
+

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Expense History</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+body{
+    margin:0;
+    background:#f4f6fb;
+    color:#333;
+}
+header{
+    background:#fd9696;
+    color:white;
+    padding:15px;
+    text-align:center;
+    font-size:22px;
+    font-weight:600;
+}
+.container{
+    padding:20px;
+    max-width:700px;
+    margin:auto;
+}
+
+/* HISTORY CARD */
+.history-card{
+    background:white;
+    border-radius:14px;
+    box-shadow:0 6px 14px rgba(0,0,0,0.08);
+    overflow:hidden;
+}
+
+/* SINGLE ROW */
+.history-item{
+    padding:14px 16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:1px solid #e5e7eb;
+}
+.history-item:last-child{
+    border-bottom:none;
+}
+
+.left{
+    display:flex;
+    flex-direction:column;
+}
+.category{
+    font-weight:600;
+    font-size:15px;
+}
+.date{
+    font-size:13px;
+    color:#666;
+}
+
+.amount{
+    font-weight:700;
+    font-size:15px;
+}
+
+/* EMPTY STATE */
+.empty{
+    text-align:center;
+    padding:40px;
+    color:#777;
+}
+
+/* BACK */
+.back{
+    display:inline-block;
+    margin-top:15px;
+    padding:10px 16px;
+    background:#fd9696;
+    color:white;
+    text-decoration:none;
+    border-radius:8px;
+}
+</style>
+</head>
+
+<body>
+
+<header>History</header>
+
+<div class="container">
+
+    <div class="history-card" id="historyList"></div>
+
+    <a href="dashboard.html" class="back">⬅ Back</a>
+</div>
+
+<script>
+/* 🔐 USER */
+let currentUser = localStorage.getItem("loggedInUser");
+if(!currentUser){
+    window.location.href = "auth.html";
+}
+
+/* FETCH EXPENSES */
+let expenses =
+    JSON.parse(localStorage.getItem(`expenses_${currentUser}`)) || {};
+
+/* FLATTEN ALL EXPENSES */
+let allExpenses = [];
+
+Object.keys(expenses).forEach(cat=>{
+    expenses[cat].forEach(e=>{
+        allExpenses.push({
+            category: cat,
+            amount: e.amount,
+            date: e.date
+        });
+    });
+});
+
+/* SORT LATEST FIRST */
+allExpenses.reverse();
+
+let historyDiv = document.getElementById("historyList");
+
+/* EMPTY STATE */
+if(allExpenses.length === 0){
+    historyDiv.innerHTML = `
+        <div class="empty">
+            No expense history available
+        </div>
+    `;
+}else{
+    allExpenses.forEach(e=>{
+        let row = document.createElement("div");
+        row.className = "history-item";
+
+        row.innerHTML = `
+            <div class="left">
+                <span class="category">${e.category}</span>
+                <span class="date">${e.date}</span>
+            </div>
+            <div class="amount">₹${e.amount}</div>
+        `;
+
+        historyDiv.appendChild(row);
+    });
+}
+</script>
+
+</body>
+</html>

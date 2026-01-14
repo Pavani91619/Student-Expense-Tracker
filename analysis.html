@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Expense Analysis</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+body{
+    margin:0;
+    background:#f4f6fb;
+    color:#333;
+}
+header{
+    background:#83dd7e;
+    color:white;
+    padding:15px;
+    text-align:center;
+    font-size:22px;
+    font-weight:600;
+}
+.container{
+    padding:20px;
+    max-width:900px;
+    margin:auto;
+}
+.card{
+    background:white;
+    border-radius:14px;
+    padding:16px;
+    margin-bottom:20px;
+    box-shadow:0 6px 14px rgba(0,0,0,0.08);
+}
+.summary{
+    display:flex;
+    gap:15px;
+    flex-wrap:wrap;
+}
+.summary div{
+    flex:1;
+    min-width:180px;
+    padding:14px;
+    border-radius:12px;
+    background:#eef2ff;
+    text-align:center;
+}
+.summary h3{
+    font-size:15px;
+    color:#555;
+}
+.summary p{
+    font-size:20px;
+    font-weight:700;
+}
+.exceeded{
+    color:red;
+}
+
+/* CATEGORY HISTORY */
+.category-block{
+    margin-top:15px;
+}
+.category-title{
+    font-weight:600;
+    margin-bottom:6px;
+}
+.expense-item{
+    padding:8px 10px;
+    border-radius:8px;
+    background:#f1f5f9;
+    margin-bottom:6px;
+    font-size:14px;
+    display:flex;
+    justify-content:space-between;
+}
+
+/* BACK BUTTON */
+.back{
+    display:inline-block;
+    margin-top:10px;
+    padding:10px 16px;
+    background:#83dd7e;
+    color:white;
+    text-decoration:none;
+    border-radius:8px;
+}
+
+/* ICONS */
+.real-arrow{
+    cursor:pointer;
+    font-size:14px;
+}
+
+.real-delete{
+    cursor:pointer;
+    font-size:15px;
+}
+
+/* DELETE POPUP */
+.confirm-popup{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.4);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index:1000;
+}
+
+.confirm-box{
+    background:#444;
+    color:white;
+    padding:20px;
+    width:280px;
+    border-radius:14px;
+    text-align:center;
+}
+
+.confirm-box h3{
+    margin-bottom:10px;
+}
+
+.confirm-actions{
+    display:flex;
+    justify-content:space-between;
+    margin-top:15px;
+}
+
+.confirm-actions button{
+    padding:8px 16px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+.cancel-btn{
+    background:#999;
+}
+
+.delete-btn{
+    background:#e11d48;
+    color:white;
+    
+}
+#pieChart{
+    max-width: 320px;
+    max-height: 320px;
+    margin: auto;
+    display: block;
+}
+
+
+</style>
+</head>
+
+<body>
+
+<header>Expense Analysis</header>
+
+<div class="container">
+
+    <!-- SUMMARY -->
+    <div class="card">
+        <h2>Overall Summary</h2>
+        <div class="summary">
+            <div>
+                <h3>Total Budget</h3>
+                <p id="totalBudget">₹0</p>
+            </div>
+            <div>
+                <h3>Total Spent</h3>
+                <p id="totalSpent">₹0</p>
+            </div>
+            <div>
+                <h3>Remaining</h3>
+                <p id="remaining">₹0</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PIE CHART -->
+    <div class="card" id="overviewCard">
+    <h2>Expense Overview</h2>
+    <canvas id="pieChart" ></canvas>
+    </div>
+
+    <!-- CATEGORY HISTORY -->
+    <div class="card">
+        <h2>Category History</h2>
+        <div id="history"></div>
+    </div>
+
+    <a href="dashboard.html" class="back">⬅ Back</a>
+</div>
+
+<script>
+    let deleteInfo = {};
+/* 🔐 USER */
+let currentUser = localStorage.getItem("loggedInUser");
+if(!currentUser){
+    window.location.href = "auth.html";
+}
+
+/* FETCH DATA */
+let expenses =
+    JSON.parse(localStorage.getItem(`expenses_${currentUser}`)) || {};
+let budgets =
+    JSON.parse(localStorage.getItem(`budgets_${currentUser}`)) || {};
+let overallBudget =
+    Number(localStorage.getItem(`overallBudget_${currentUser}`)) || 0;
+
+/* TOTAL SPENT */
+let totalSpent = 0;
+Object.values(expenses).forEach(arr=>{
+    arr.forEach(e=> totalSpent += e.amount);
+});
+
+let remaining = overallBudget - totalSpent;
+
+/* DISPLAY SUMMARY */
+document.getElementById("totalBudget").innerText = "₹"+overallBudget;
+document.getElementById("totalSpent").innerText = "₹"+totalSpent;
+document.getElementById("remaining").innerText = "₹"+remaining;
+
+if(remaining < 0){
+    document.getElementById("remaining").classList.add("exceeded");
+}
+
+/* PIE CHART DATA */
+let labels = [];
+let values = [];
+let colors = [
+    "#f87171","#facc15","#a78bfa",
+    "#4ade80","#38bdf8","#fb7185"
+];
+
+Object.keys(expenses).forEach(cat=>{
+    let sum = expenses[cat].reduce((s,e)=>s+e.amount,0);
+    labels.push(cat);
+    values.push(sum);
+});
+/* PIE CHART */
+if (labels.length === 0) {
+    // No expenses → remove chart completely (REAL APP BEHAVIOR)
+    document.getElementById("overviewCard").innerHTML = `
+        <h2>Expense Overview</h2>
+        <p style="color:#777;font-size:14px;margin-top:8px;">
+            No expenses added yet
+        </p>
+    `;
+} else {
+    new Chart(document.getElementById("pieChart"),{
+        type:"doughnut",
+        data:{
+            labels:labels,
+            datasets:[{
+                data:values,
+                backgroundColor:colors
+            }]
+        },
+        options:{
+        plugins:{
+            legend:{
+                position:"right"
+            }
+        },
+        onClick:(evt, elements)=>{
+    if(elements.length > 0){
+        let index = elements[0].index;
+        let category = labels[index];
+
+        window.location.href =
+            "single-category.html?category=" +
+            encodeURIComponent(category);
+    }
+}
+
+    }
+});
+}
+
+
+
+/* CATEGORY HISTORY DISPLAY (READ ONLY) */
+let historyDiv = document.getElementById("history");
+Object.keys(expenses).forEach(cat=>{
+    if(!expenses[cat] || expenses[cat].length === 0) return;
+
+    let block = document.createElement("div");
+    block.className = "category-block";
+
+    let title = document.createElement("div");
+    title.className = "category-title";
+    title.innerText = `${cat} (Budget: ₹${budgets[cat] || "—"})`;
+    block.appendChild(title);
+
+    expenses[cat].forEach(e=>{
+        let item = document.createElement("div");
+        item.className = "expense-item";
+        item.style.flexDirection = "column";
+
+        let row = document.createElement("div");
+        row.style.display = "flex";
+        row.style.justifyContent = "space-between";
+        row.style.alignItems = "center";
+
+        let hasNote = e.note && e.note.trim() !== "";
+
+        row.innerHTML = `
+            <span>${e.date}</span>
+            <span style="display:flex;align-items:center;gap:10px;">
+                ₹${e.amount}
+                <span class="real-delete">🗑️</span>
+                ${hasNote ? `<span class="real-arrow">▼</span>` : ""}
+            </span>
+        `;
+
+        item.appendChild(row);
+
+        // DETAILS (Wikipedia style)
+        if(hasNote){
+    row.querySelector(".real-arrow").onclick = ()=>{
+        openNote(e.note);
+    };
+}
+
+
+        // DELETE ICON CLICK
+        row.querySelector(".real-delete").onclick = ()=>{
+    deleteInfo = { cat, id: e.id };
+
+    document.getElementById("confirmCategory").innerText = cat;
+    document.getElementById("confirmBudget").innerText =
+        "Amount: ₹" + e.amount;
+
+    document.getElementById("confirmPopup").style.display = "flex";
+};
+
+
+        block.appendChild(item);
+    });
+
+    historyDiv.appendChild(block);
+});
+
+function closeConfirm(){
+    document.getElementById("confirmPopup").style.display = "none";
+}
+
+function confirmDelete(){
+    let { cat, id } = deleteInfo;
+
+    expenses[cat] = expenses[cat].filter(e => e.id !== id);
+
+    // Remove category if empty
+    if(expenses[cat].length === 0){
+        delete expenses[cat];
+    }
+
+    localStorage.setItem(
+        `expenses_${currentUser}`,
+        JSON.stringify(expenses)
+    );
+
+    location.reload(); // real-time safe refresh
+}
+function openNote(note){
+    document.getElementById("noteText").innerText = note;
+    document.getElementById("notePopup").style.display = "flex";
+}
+
+function closeNote(){
+    document.getElementById("notePopup").style.display = "none";
+}
+
+</script>
+<div class="confirm-popup" id="confirmPopup">
+    <div class="confirm-box">
+        <h3 id="confirmCategory"></h3>
+        <p id="confirmBudget"></p>
+
+        <div class="confirm-actions">
+            <button class="cancel-btn" onclick="closeConfirm()">Cancel</button>
+            <button class="delete-btn" onclick="confirmDelete()">Delete</button>
+        </div>
+    </div>
+</div>
+<div class="confirm-popup" id="notePopup">
+    <div class="confirm-box">
+        <h3>Note</h3>
+        <p id="noteText"></p>
+
+        <div class="confirm-actions" style="justify-content:center;">
+            <button class="cancel-btn" onclick="closeNote()">Close</button>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

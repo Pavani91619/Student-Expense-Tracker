@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Add Expenses</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    margin:0;
+    background:#f4f6fb;
+    color:#333;
+}
+
+/* HEADER */
+.header{
+    padding:15px;
+    text-align:center;
+    font-size:20px;
+    font-weight:bold;
+    background:#b363f5;
+    color:white;
+}
+z
+/* SECTION */
+.section{
+    padding:15px;
+}
+
+/* CARD */
+.card{
+    background:white;
+    border-radius:16px;
+    padding:15px;
+    margin-bottom:15px;
+    box-shadow:0 6px 15px rgba(0,0,0,0.08);
+}
+
+/* CATEGORY */
+.category{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px;
+    border-radius:12px;
+    background:#f5edfb;
+    margin-top:10px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.category:hover{
+    background:#d9b5f4;
+}
+
+/* POPUP */
+.popup{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.4);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+.popup-box{
+    background:white;
+    width:320px;
+    padding:20px;
+    border-radius:16px;
+}
+
+.popup-box h3{
+    text-align:center;
+    margin-bottom:10px;
+    color:#c37efb;
+}
+
+input, textarea{
+    width:100%;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    margin-top:10px;
+    font-size:14px;
+    outline:none;
+}
+
+textarea{
+    resize:none;
+}
+
+.warning{
+    margin-top:10px;
+    color:red;
+    font-size:13px;
+    display:none;
+}
+
+.btns{
+    display:flex;
+    justify-content:space-between;
+    margin-top:15px;
+}
+
+button{
+    padding:8px 20px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:14px;
+}
+
+.cancel{
+    background:#ddd;
+}
+
+.save{
+    background:#c37efb;
+    color:white;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">Add Expenses</div>
+
+<div class="section">
+    <div class="card">
+        <h3>Select Category</h3>
+        <div id="categoryList"></div>
+    </div>
+</div>
+
+<!-- POPUP -->
+<div class="popup" id="popup">
+    <div class="popup-box">
+        <h3 id="popupTitle"></h3>
+
+        <input type="number" id="amount" placeholder="Spent Amount">
+        <input type="date" id="date">
+        <textarea id="note" rows="3" placeholder="Notes (optional)"></textarea>
+
+        <div class="warning" id="warningText"></div>
+
+        <div class="btns">
+            <button class="cancel" onclick="closePopup()">Cancel</button>
+            <button class="save" onclick="saveExpense()">Save</button>
+        </div>
+    </div>
+</div>
+
+
+<div style="padding:15px;">
+    <button onclick="history.back()" style="
+        background:#b363f5;
+        color:white;
+        padding:12px 24px;
+        border:none;
+        border-radius:12px;
+        font-size:15px;
+        cursor:pointer;
+    ">
+        ← Back
+    </button>
+</div>
+
+<script>
+/* 🔐 Login check */
+let currentUser = localStorage.getItem("loggedInUser");
+if(!currentUser){
+    window.location.href = "auth.html";
+}
+
+/* DEFAULT + USER ADDED CATEGORIES (SAME AS SET BUDGET) */
+let defaultCategories = ["Food","Clothing","Stationery","Entertainment"];
+
+let extraCategories = JSON.parse(
+    localStorage.getItem(`extraCategories_${currentUser}`)
+) || [];
+
+
+let categories = [...defaultCategories, ...extraCategories];
+
+const categoryIcons = {
+    Food:"🍔",
+    Clothing:"👕",
+    Stationery:"📚",
+    Entertainment:"🎮"
+};
+
+let selectedCategory = "";
+
+/* LOAD CATEGORIES */
+function loadCategories(){
+    let list = document.getElementById("categoryList");
+    list.innerHTML = "";
+
+    categories.forEach(cat=>{
+        let div = document.createElement("div");
+        div.className = "category";
+        div.onclick = ()=>openPopup(cat);
+
+        let icon = categoryIcons[cat] || "🧾";
+
+        div.innerHTML = `
+            <span>${icon} ${cat}</span>
+            <span>➕</span>
+        `;
+        list.appendChild(div);
+    });
+}
+
+/* OPEN POPUP */
+function openPopup(cat){
+    selectedCategory = cat;
+    document.getElementById("popupTitle").innerText = cat;
+    document.getElementById("popup").style.display = "flex";
+    document.getElementById("warningText").style.display = "none";
+
+    document.getElementById("amount").value = "";
+    document.getElementById("date").value = "";
+    document.getElementById("note").value = "";
+}
+
+/* CLOSE POPUP */
+function closePopup(){
+    document.getElementById("popup").style.display = "none";
+}
+
+/* SAVE EXPENSE */
+function saveExpense(){
+    let amount = Number(document.getElementById("amount").value);
+    let date = document.getElementById("date").value;
+    let note = document.getElementById("note").value;
+
+    if(!amount || !date){
+        alert("Amount and Date are required");
+        return;
+    }
+
+    let expensesKey = `expenses_${currentUser}`;
+    let expenses = JSON.parse(localStorage.getItem(expensesKey)) || {};
+
+    if(!expenses[selectedCategory]){
+        expenses[selectedCategory] = [];
+    }
+
+    /* TOTAL CALCULATIONS */
+    let budgets = JSON.parse(
+        localStorage.getItem(`budgets_${currentUser}`)
+    ) || {};
+
+    let overallBudget = Number(
+        localStorage.getItem(`overallBudget_${currentUser}`)
+    ) || 0;
+
+    let categorySpent = expenses[selectedCategory]
+        .reduce((s,e)=>s+e.amount,0) + amount;
+
+    let overallSpent = 0;
+    Object.values(expenses).forEach(arr=>{
+        arr.forEach(e=> overallSpent += e.amount);
+    });
+    overallSpent += amount;
+
+    let exceededCategory = budgets[selectedCategory] &&
+        categorySpent > Number(budgets[selectedCategory]);
+
+    let exceededOverall = overallBudget &&
+        overallSpent > overallBudget;
+
+    /* WARNING (NON-BLOCKING) */
+    let warning = document.getElementById("warningText");
+    let msgs = [];
+
+    if(exceededCategory) msgs.push("⚠ Exceeding your CATEGORY budget");
+    if(exceededOverall) msgs.push("⚠ Exceeding your OVERALL budget");
+
+    if(msgs.length){
+        warning.innerHTML = msgs.join("<br>");
+        warning.style.display = "block";
+    }
+
+    /* SAVE ANYWAY */
+    expenses[selectedCategory].push({
+        id: Date.now(),
+        amount: amount,
+        date: date,
+        note: note,
+        exceededCategory: exceededCategory,
+        exceededOverall: exceededOverall
+    });
+
+    localStorage.setItem(expensesKey, JSON.stringify(expenses));
+
+    closePopup();
+}
+
+/* INITIAL LOAD */
+loadCategories();
+</script>
+
+</body>
+</html>
